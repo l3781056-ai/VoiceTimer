@@ -44,7 +44,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         private const val REQ_CODE_SPEECH = 1001
     }
 
-    private fun createMintButtonDrawable(): GradientDrawable {
+    private fun createSoftRedButtonDrawable(): GradientDrawable {
+        return GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = (12 * resources.displayMetrics.density)
+            setColor(Color.parseColor("#F5B7B1"))
+        }
+    }
+
+    private fun createMintIconButtonDrawable(): GradientDrawable {
         return GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = (8 * resources.displayMetrics.density)
@@ -92,7 +100,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             text = "⚙"
             textSize = 22f
             setTextColor(Color.parseColor("#6EE7B7"))
-            background = createMintButtonDrawable()
+            background = createMintIconButtonDrawable()
             setPadding(8, 0, 8, 0)
             layoutParams = LinearLayout.LayoutParams((48 * resources.displayMetrics.density).toInt(), -1)
             setOnClickListener { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) }
@@ -142,8 +150,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         voiceButton = Button(this).apply {
             text = "語音設定時間"
             textSize = 18f
-            setTextColor(Color.parseColor("#6EE7B7"))
-            background = createMintButtonDrawable()
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#0D1117"))
+            background = createSoftRedButtonDrawable()
             setPadding(12, 4, 12, 4)
             layoutParams = LinearLayout.LayoutParams(-1, (50 * resources.displayMetrics.density).toInt()).apply { bottomMargin = 4 }
             setOnClickListener { startVoiceRecognition() }
@@ -162,8 +171,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             text = "開始"
             textSize = 22f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#6EE7B7"))
-            background = createMintButtonDrawable()
+            setTextColor(Color.parseColor("#0D1117"))
+            background = createSoftRedButtonDrawable()
             setPadding(12, 4, 12, 4)
             layoutParams = LinearLayout.LayoutParams(-1, (50 * resources.displayMetrics.density).toInt()).apply { topMargin = 0; bottomMargin = 4 }
             setOnClickListener { controlClick() }
