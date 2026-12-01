@@ -22,14 +22,14 @@ class SettingsActivity:Activity(){
  val statsText=TextView(this).apply{setTextColor(Color.WHITE);textSize=16f;setPadding(0,5,0,5)}
  fun updateStatsDisplay(){
   val totalSecs=p.getLong(TOTAL_WORK_SECONDS,0L)
-  val totalCnt=p.getInt(TOTAL_WORK_COUNT,0)
+  val totalCnt=p.getLong(TOTAL_WORK_COUNT,0L)
   val minutes=totalSecs/60
   statsText.text="累計: ${minutes}分 (${totalCnt}次)"
  }
  updateStatsDisplay()
  root.addView(statsText)
  
- root.addView(Button(this).apply{text="重置累計";setOnClickListener{p.edit().putLong(TOTAL_WORK_SECONDS,0L).putInt(TOTAL_WORK_COUNT,0).apply();updateStatsDisplay()}})
+ root.addView(Button(this).apply{text="重置累計";setOnClickListener{p.edit().putLong(TOTAL_WORK_SECONDS,0L).putLong(TOTAL_WORK_COUNT,0L).apply();updateStatsDisplay()}})
 
  root.addView(Button(this).apply{text="儲存並返回";setOnClickListener{val im=when(ig.checkedRadioButtonId){i3.id->1;i5.id->2;else->0};val mm=when(mg.checkedRadioButtonId){mn.id->1;mr.id->2;else->0};val cm=when(cg.checkedRadioButtonId){c1.id->1;c2.id->2;c3.id->3;else->0};p.edit().putInt(INTERVAL,im).putInt(MUSIC,mm).putInt(CHIME,cm).apply();finish()}})
  
