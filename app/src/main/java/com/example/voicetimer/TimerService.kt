@@ -177,8 +177,9 @@ class TimerService : Service(), TextToSpeech.OnInitListener {
             finishTimer()
             return
         }
-        safeStartForeground(note("浩川計時器提醒", "還剩 " + speechTime(n), true))
-        say("還剩 " + speechTime(n))
+        val mins = ((n + 30) / 60).coerceAtLeast(1)
+        safeStartForeground(note("浩川計時器提醒", "還剩 ${mins} 分鐘", true))
+        say("還剩 ${mins} 分鐘")
         nextReminder(n)
     }
 
