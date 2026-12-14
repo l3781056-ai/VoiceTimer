@@ -42,6 +42,10 @@ class TimerService : Service(), TextToSpeech.OnInitListener {
         const val TOTAL = "total_work_seconds"
         const val COUNT = "total_work_count"
         const val INTERVAL = "setting_interval_remind_mode"
+        const val REMIND_3M = "setting_remind_every_3m"
+        const val REMIND_5M = "setting_remind_every_5m"
+        const val REMIND_LAST_3M = "setting_remind_last_3m"
+        const val LAST_3M_FIRED = "last_3m_fired"
         const val MUSIC = "setting_music_type"
         const val CHIME = "setting_clock_chime_mode"
 
@@ -119,6 +123,7 @@ class TimerService : Service(), TextToSpeech.OnInitListener {
             .putBoolean(RUN, true)
             .putBoolean(PAUSE, false)
             .putBoolean(ALARM, false)
+            .putBoolean(LAST_3M_FIRED, n <= 180L)
             .putLong(REM, n)
             .putLong(CFG, n)
             .putLong(END, e)
@@ -131,9 +136,12 @@ class TimerService : Service(), TextToSpeech.OnInitListener {
         val n = remaining().coerceIn(1, 10800)
         if (n <= 0) return
         val e = SystemClock.elapsedRealtime() + n * 1000
-        prefs().edit()
+        val p = prefs()
+        val alreadyFired = p.getBoolean(LAST_3M_FIRED, false) || n <= 180L
+        p.edit()
             .putBoolean(RUN, true)
             .putBoolean(PAUSE, false)
+            .putBoolean(LAST_3M_FIRED, alreadyFired)
             .putLong(END, e)
             .apply()
         safeStartForeground(note("浩川計時器正在倒數", fmt(n), true))
@@ -167,7 +175,8 @@ class TimerService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun reminder() {
-        if (!prefs().getBoolean(RUN, false)) {
+        val p = prefs()
+        if (!p.getBoolean(RUN, false)) {
             releaseWakeLock()
             stopSelf()
             return
@@ -177,9 +186,18 @@ class TimerService : Service(), TextToSpeech.OnInitListener {
             finishTimer()
             return
         }
+        val (_, _, rLast3) = getReminderFlags()
+        val cfg = p.getLong(CFG, n)
+        val isLast3Moment = rLast3 && cfg > 180L && !p.getBoolean(LAST_3M_FIRED, false) && n in 175L..185L
         val mins = ((n + 30) / 60).coerceAtLeast(1)
-        safeStartForeground(note("浩川計時器提醒", "還剩 ${mins} 分鐘", true))
-        say("還剩 ${mins} 分鐘")
+        val msg = if (isLast3Moment) {
+            p.edit().putBoolean(LAST_3M_FIRED, true).apply()
+            "最後剩餘 3 分鐘"
+        } else {
+            "還剩 ${mins} 分鐘"
+        }
+        safeStartForeground(note("浩川計時器提醒", msg, true))
+        say(msg)
         nextReminder(n)
     }
 
@@ -255,19 +273,47 @@ class TimerService : Service(), TextToSpeech.OnInitListener {
         clock()
     }
 
-    private fun nextReminder(n: Long) {
-        val mode = prefs().getInt(INTERVAL, 2)
-        val iv = when (mode) {
-            1 -> 180L
-            2 -> 300L
-            else -> 0L
+    private fun getReminderFlags(): Triple<Boolean, Boolean, Boolean> {
+        val p = prefs()
+        val hasNew = p.contains(REMIND_3M) || p.contains(REMIND_5M) || p.contains(REMIND_LAST_3M)
+        return if (hasNew) {
+            Triple(
+                p.getBoolean(REMIND_3M, false),
+                p.getBoolean(REMIND_5M, false),
+                p.getBoolean(REMIND_LAST_3M, false)
+            )
+        } else {
+            val legacy = p.getInt(INTERVAL, 2)
+            Triple(legacy == 1, legacy == 2, false)
         }
-        if (iv <= 0 || n <= iv) {
+    }
+
+    private fun nextReminder(n: Long) {
+        val p = prefs()
+        val (r3, r5, rLast3) = getReminderFlags()
+        val cfg = p.getLong(CFG, n)
+        val elapsed = (cfg - n).coerceAtLeast(0L)
+        val candidates = mutableListOf<Long>()
+
+        if (r3) {
+            val next3 = 180L - (elapsed % 180L)
+            if (n - next3 > 2L) candidates.add(next3)
+        }
+        if (r5) {
+            val next5 = 300L - (elapsed % 300L)
+            if (n - next5 > 2L) candidates.add(next5)
+        }
+        if (rLast3 && cfg > 180L && !p.getBoolean(LAST_3M_FIRED, false) && n > 180L) {
+            candidates.add(n - 180L)
+        }
+
+        val delay = candidates.minOrNull()
+        if (delay == null || delay <= 0L) {
             cancelReminder()
             return
         }
         val am = getSystemService(ALARM_SERVICE) as AlarmManager
-        setExact(am, SystemClock.elapsedRealtime() + iv * 1000, pending(ACTION_REMINDER, RR))
+        setExact(am, SystemClock.elapsedRealtime() + delay * 1000, pending(ACTION_REMINDER, RR))
     }
 
     private fun clock() {
